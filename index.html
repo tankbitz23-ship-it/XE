@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Калькулятор ХЕ</title>
+<style>
+:root{
+  --bg:#f1f5f4; --card:#fff; --text:#12211f; --muted:#5b6b68; --line:#d9e2e0;
+  --accent:#0f766e; --accent-soft:#e0f2f0; --green:#15803d; --green-bg:#dcfce7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1514; --card:#172220; --text:#e6efed; --muted:#9bb0ac; --line:#2a3b38;
+    --accent:#2dd4bf; --accent-soft:#12312e; --green:#4ade80; --green-bg:#12301d;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:110px}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px}
+h1{font-size:20px;margin:6px 2px 12px}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+button{font-family:inherit;font-size:16px;cursor:pointer;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--text);padding:10px 14px;min-height:44px;
+  -webkit-appearance:none;appearance:none;touch-action:manipulation}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme: dark){button.primary{color:#04201d}}
+/* font-size 16px — iOS не будет приближать страницу при вводе */
+input,select{font-family:inherit;font-size:16px;color:var(--text);background:var(--bg);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%;
+  -webkit-appearance:none;appearance:none}
+input:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
+
+.row{padding:12px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.rowhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;color:var(--muted)}
+.rowhead button{min-height:32px;padding:2px 10px;font-size:18px;line-height:1}
+.res{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:11px 12px;min-height:48px}
+.res button:last-child{border-bottom:0}
+.res button small{display:block;color:var(--muted);font-size:13px}
+.res .none{padding:11px 12px;color:var(--muted)}
+.line2{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.wbox{display:flex;align-items:center}
+.wbox input{width:120px;text-align:right}
+.unit{color:var(--muted);margin-left:8px;min-width:22px}
+.xe{font-size:20px;font-weight:700;text-align:right}
+.xe small{font-size:13px;font-weight:400;color:var(--muted)}
+.per{font-size:13px;color:var(--muted);margin-top:4px;min-height:16px}
+.two{display:flex}
+.two>div{flex:1}
+.two>div+div{margin-left:10px}
+.adds{display:flex;margin-top:10px}
+.adds button{flex:1}
+.adds button+button{margin-left:8px}
+
+.total{position:fixed;left:0;right:0;bottom:0;z-index:50;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:var(--green-bg);color:var(--green);border-top:2px solid var(--green);
+  display:-webkit-box;display:flex;align-items:center;justify-content:space-between}
+.total .lbl{font-size:15px;font-weight:700}
+.total .carbs{font-size:13px;font-weight:500;display:block}
+.total .val{font-size:34px;font-weight:800}
+.total .val small{font-size:16px;font-weight:600}
+
+details{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card);overflow:hidden}
+summary{padding:13px 14px;font-weight:600;min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:9px 12px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+td:nth-child(2){white-space:nowrap}
+td small{display:block;color:var(--muted);font-size:12.5px}
+.refnote{font-size:13px;color:var(--muted);margin:0 2px 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍞 Калькулятор ХЕ</h1>
+
+  <div class="card">
+    <label for="gxe">Граммов углеводов в 1 ХЕ</label>
+    <select id="gxe">
+      <option value="10">10 г (по умолчанию)</option>
+      <option value="12">12 г</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h2>Продукты</h2>
+    <div id="rows"></div>
+    <div class="adds">
+      <button type="button" class="primary" id="addRow">＋ Продукт из списка</button>
+      <button type="button" id="addCustom">＋ Свой продукт</button>
+    </div>
+  </div>
+
+  <h2 style="margin:18px 2px 4px">Таблица ХЕ</h2>
+  <p class="refnote">Количество продукта, соответствующее 1 ХЕ (10 г углеводов). Источник — azbyka.ru.</p>
+  <div id="ref"></div>
+</div>
+
+<div class="total">
+  <div><span class="lbl">ИТОГО</span><span class="carbs" id="totalCarbs"></span></div>
+  <div class="val"><span id="totalVal">0</span> <small>ХЕ</small></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* [категория, название, г/мл на 1 ХЕ, ед., пояснение] */
+var D = [
+["Хлеб и выпечка","Хлеб белый / серый",20,"г","1 кусок толщиной 1 см"],
+["Хлеб и выпечка","Хлеб чёрный",25,"г","1 кусок толщиной 1 см"],
+["Хлеб и выпечка","Хлеб ржаной",30,"г","1 кусок толщиной 1,3 см"],
+["Хлеб и выпечка","Хлеб бородинский",15,"г","1 кусок толщиной 0,6 см"],
+["Хлеб и выпечка","Сухари",15,"г","горсть"],
+["Хлеб и выпечка","Сухое печенье (крекер)",15,"г","5 штук"],
+["Хлеб и выпечка","Хлебцы",20,"г","2 штуки"],
+["Хлеб и выпечка","Сушки несладкие",20,"г","2 штуки"],
+["Хлеб и выпечка","Лаваш",20,"г",""],
+["Хлеб и выпечка","Соломка солёная",15,"г","15 штук"],
+["Хлеб и выпечка","Сухари панировочные",15,"г","1 ст. ложка"],
+["Хлеб и выпечка","Булочка сдобная",20,"г",""],
+["Мучные изделия","Тесто слоёное",35,"г",""],
+["Мучные изделия","Тесто дрожжевое",25,"г",""],
+["Мучные изделия","Блин",30,"г","1 штука"],
+["Мучные изделия","Блинчики с творогом",50,"г","1 штука"],
+["Мучные изделия","Блинчики с мясом",50,"г","1 штука"],
+["Мучные изделия","Вареники с творогом",50,"г",""],
+["Мучные изделия","Пельмени с мясом",50,"г",""],
+["Мучные изделия","Сырники",50,"г",""],
+["Мучные изделия","Вафли маленькие",17,"г","1,5 штуки"],
+["Мучные изделия","Мука",15,"г","1 ст. ложка с горкой"],
+["Мучные изделия","Пряник",40,"г","½ штуки"],
+["Мучные изделия","Печенье песочное",15,"г","2 штуки"],
+["Мучные изделия","Макароны сухие",15,"г","1–2 ст. ложки"],
+["Мучные изделия","Макароны варёные",50,"г","2–4 ст. ложки"],
+["Крупы и злаки","Крупа сухая (любая)",15,"г","1 ст. ложка"],
+["Крупы и злаки","Каша варёная",50,"г","2 ст. ложки с горкой"],
+["Крупы и злаки","Кукуруза средняя",100,"г","½ початка"],
+["Крупы и злаки","Кукуруза консервированная",60,"г","3 ст. ложки"],
+["Крупы и злаки","Кукурузные хлопья",15,"г","4 ст. ложки"],
+["Крупы и злаки","Попкорн",15,"г","10 ст. ложек"],
+["Крупы и злаки","Овсяные хлопья",20,"г","2 ст. ложки"],
+["Крупы и злаки","Отруби пшеничные",50,"г","12 ст. ложек"],
+["Молочные продукты","Молоко",200,"мл","1 стакан"],
+["Молочные продукты","Молоко топлёное",200,"мл","1 стакан"],
+["Молочные продукты","Кефир",250,"мл","1 стакан"],
+["Молочные продукты","Сливки",200,"мл","1 стакан"],
+["Молочные продукты","Пахта",300,"мл","1,5 стакана"],
+["Молочные продукты","Простокваша",200,"мл","1 стакан"],
+["Молочные продукты","Ряженка",200,"мл","1 стакан"],
+["Молочные продукты","Ацидофилин сладкий",200,"мл","1 стакан"],
+["Молочные продукты","Йогурт натуральный",200,"мл","1 стакан"],
+["Молочные продукты","Йогурт фруктовый",75,"г",""],
+["Молочные продукты","Мороженое молочное (без глазури)",65,"г",""],
+["Молочные продукты","Мороженое сливочное (глазурь, вафли)",50,"г",""],
+["Молочные продукты","Сырок глазированный средний сладкий",75,"г","1 штука"],
+["Молочные продукты","Творожная масса сладкая (без глазури, изюма)",100,"г",""],
+["Молочные продукты","Творожная масса сладкая с изюмом",35,"г",""],
+["Молочные продукты","Сгущённое молоко несахарное",130,"г","⅓ банки"],
+["Молочные продукты","Молоко сухое",35,"г","1 ст. ложка"],
+["Овощи, бобовые","Картофель (сырой / варёный) средний",75,"г","1 штука"],
+["Овощи, бобовые","Картофельное пюре",90,"г","2 ст. ложки"],
+["Овощи, бобовые","Картофель жареный",35,"г","2 ст. ложки"],
+["Овощи, бобовые","Картофель фри",35,"г","12 ломтиков"],
+["Овощи, бобовые","Драники (картофельные оладьи)",60,"г",""],
+["Овощи, бобовые","Чипсы",25,"г","2 ст. ложки"],
+["Овощи, бобовые","Морковь средняя",200,"г","3 штуки"],
+["Овощи, бобовые","Свёкла средняя",150,"г","1 штука"],
+["Овощи, бобовые","Фасоль сухая",20,"г","1 ст. ложка"],
+["Овощи, бобовые","Фасоль варёная",50,"г","3 ст. ложки"],
+["Овощи, бобовые","Горох консервированный",100,"г","6 ст. ложек"],
+["Овощи, бобовые","Горох свежий",100,"г","7 ст. ложек"],
+["Овощи, бобовые","Чечевица варёная",50,"г","3 ст. ложки"],
+["Овощи, бобовые","Тыква",200,"г",""],
+["Овощи, бобовые","Топинамбур",70,"г",""],
+["Овощи, бобовые","Авокадо",200,"г","1 штука"],
+["Овощи, бобовые","Кетчуп",40,"г","3 ст. ложки"],
+["Фрукты","Абрикосы",110,"г","2–3 штуки"],
+["Фрукты","Айва крупная",140,"г","1 штука"],
+["Фрукты","Ананас (поперечный срез)",140,"г","1 кусок"],
+["Фрукты","Арбуз",270,"г","1 кусок"],
+["Фрукты","Апельсин средний",150,"г","1 штука"],
+["Фрукты","Банан средний",70,"г","½ штуки"],
+["Фрукты","Гранат средний",170,"г","1 штука"],
+["Фрукты","Грейпфрут крупный",170,"г","½ штуки"],
+["Фрукты","Груша маленькая",90,"г","1 штука"],
+["Фрукты","Дыня",100,"г","1 кусок"],
+["Фрукты","Инжир",80,"г","1 штука"],
+["Фрукты","Киви крупный",110,"г","1 штука"],
+["Фрукты","Лимон",270,"г","3 штуки"],
+["Фрукты","Манго маленькое",110,"г","1 штука"],
+["Фрукты","Мандарины средние",150,"г","2–3 штуки"],
+["Фрукты","Нектарин средний",120,"г","1 штука"],
+["Фрукты","Персик средний",120,"г","1 штука"],
+["Фрукты","Папайя",140,"г","½ штуки"],
+["Фрукты","Хурма средняя",70,"г","½ штуки"],
+["Фрукты","Яблоко маленькое",90,"г","1 штука"],
+["Ягоды","Алыча",140,"г","4 штуки"],
+["Ягоды","Брусника",140,"г","7 ст. ложек"],
+["Ягоды","Виноград мелкий",70,"г","12 штук"],
+["Ягоды","Вишня",90,"г","15 штук"],
+["Ягоды","Ежевика",140,"г","8 ст. ложек"],
+["Ягоды","Земляника / клубника",160,"г","10 средних ягод"],
+["Ягоды","Клюква",120,"г","1 стакан"],
+["Ягоды","Крыжовник",120,"г","6 ст. ложек"],
+["Ягоды","Малина",160,"г","8 ст. ложек"],
+["Ягоды","Слива мелкая",90,"г","3–4 штуки"],
+["Ягоды","Смородина чёрная",120,"г","7 ст. ложек"],
+["Ягоды","Черешня",100,"г","10 штук"],
+["Ягоды","Черника",90,"г","7 ст. ложек"],
+["Ягоды","Шиповник",60,"г","3 ст. ложки"],
+["Сухофрукты","Банан сушёный",15,"г","1 штука"],
+["Сухофрукты","Изюм",15,"г","10 штук"],
+["Сухофрукты","Инжир сушёный",15,"г","1 штука"],
+["Сухофрукты","Курага",15,"г","3 штуки"],
+["Сухофрукты","Финики",15,"г","2 штуки"],
+["Сухофрукты","Чернослив",20,"г","3 штуки"],
+["Сухофрукты","Яблоки сушёные",20,"г","2 ст. ложки"],
+["Орехи","Орехи (смесь)",60,"г",""],
+["Орехи","Грецкие орехи",50,"г","6 ст. ложек"],
+["Орехи","Арахис в шкурке",80,"г","40 штук"],
+["Орехи","Арахис очищенный",60,"г","¼ стакана"],
+["Орехи","Кедровые орехи",60,"г","¼ стакана"],
+["Орехи","Кешью",40,"г","2 ст. ложки"],
+["Орехи","Фисташки",60,"г","½ стакана"],
+["Орехи","Фундук",90,"г","½ стакана"],
+["Соки","Сок капустный",500,"мл","2,5 стакана"],
+["Соки","Сок морковный",125,"мл","⅔ стакана"],
+["Соки","Сок огуречный",500,"мл","2,5 стакана"],
+["Соки","Сок свекольный",125,"мл","⅔ стакана"],
+["Соки","Сок томатный",300,"мл","1,5 стакана"],
+["Соки","Сок апельсиновый",110,"мл","½ стакана"],
+["Соки","Сок виноградный",70,"мл","0,3 стакана"],
+["Соки","Сок вишнёвый",90,"мл","0,4 стакана"],
+["Соки","Сок грушевый",100,"мл","½ стакана"],
+["Соки","Сок грейпфрутовый",140,"мл","1,4 стакана"],
+["Соки","Сок красносмородиновый",80,"мл","0,4 стакана"],
+["Соки","Сок крыжовниковый",100,"мл","½ стакана"],
+["Соки","Сок клубничный",160,"мл","0,7 стакана"],
+["Соки","Сок малиновый",170,"мл","0,75 стакана"],
+["Соки","Сок сливовый",80,"мл","0,35 стакана"],
+["Соки","Сок яблочный",100,"мл","½ стакана"],
+["Напитки","Квас",250,"мл","1 стакан"],
+["Напитки","Газировка сладкая",100,"мл","½ стакана"],
+["Напитки","Кисель",250,"мл","1 стакан"],
+["Напитки","Компот фруктовый",250,"мл","1 стакан"],
+["Напитки","Пиво светлое",300,"мл",""],
+["Напитки","Пиво безалкогольное",200,"мл",""],
+["Сладости","Сахар-песок",10,"г","2 чайные ложки"],
+["Сладости","Сахар кусковой",10,"г","2 кусочка"],
+["Сладости","Фруктоза",12,"г","1 ст. ложка"],
+["Сладости","Шоколад обычный",20,"г",""],
+["Сладости","Шоколад без сахара",30,"г",""],
+["Сладости","Мёд",12,"г",""],
+["Сладости","Варенье / джем сахарный",10,"г","½ ст. ложки"],
+["Сладости","Конфета шоколадная",15,"г","1 штука"],
+["Сладости","Пудинг",125,"г",""],
+["Сладости","Зефир / пастила",20,"г",""]
+];
+
+/* ===== утилиты ===== */
+function $(s,r){return (r||document).querySelector(s)}
+function norm(s){return String(s).toLowerCase().replace(/ё/g,"е")}
+function num(v){
+  v = String(v==null?"":v).trim();
+  if(!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(v)) return NaN;
+  return Number(v.replace(",","."));
+}
+function fmt(n,d){
+  var k = Math.pow(10,d);
+  var s = (Math.round(n*k)/k).toFixed(d);
+  if(s.indexOf(".")>-1) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s.replace(".",",");
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function store(k,v){try{if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v)}catch(e){return null}}
+
+/* ===== граммы углеводов в 1 ХЕ ===== */
+var gxeSel = $("#gxe");
+var saved = store("xe_lite_gxe");
+if(saved==="12") gxeSel.value = "12";
+function gxe(){return gxeSel.value==="12" ? 12 : 10}
+function per(it){return it[2]*gxe()/10}
+
+/* ===== строки ===== */
+var rowsEl = $("#rows");
+var rows = [];
+var counter = 0;
+
+function perText(it){
+  return "1 ХЕ = "+fmt(per(it),1)+" "+it[3]+(it[4] && gxe()===10 ? " ("+it[4]+")" : "");
+}
+
+function renumber(){
+  for(var i=0;i<rows.length;i++) rows[i].num.textContent = (rows[i].custom?"Свой продукт ":"Продукт ")+(i+1);
+}
+
+function removeRow(r){
+  if(rows.length===1){ r.clear(); return; }
+  rows.splice(rows.indexOf(r),1);
+  rowsEl.removeChild(r.el);
+  renumber(); recalc();
+}
+
+function makeRow(custom){
+  var el = document.createElement("div");
+  el.className = "row";
+  var head = '<div class="rowhead"><span class="num"></span><button type="button" class="del" aria-label="Убрать">×</button></div>';
+  if(!custom){
+    el.innerHTML = head +
+      '<input class="q" type="text" placeholder="Начните вводить название…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">'+
+      '<div class="res" style="display:none"></div>'+
+      '<div class="line2"><div class="wbox"><input class="w" type="text" inputmode="decimal" placeholder="0" disabled><span class="unit">г</span></div>'+
+      '<div class="xe">0 <small>ХЕ</small></div></div>'+
+      '<div class="per"></div>';
+  } else {
+    el.innerHTML = head +
+      '<input class="name" type="text" placeholder="Название (по желанию)" autocomplete="off">'+
+      '<div class="two" style="margin-top:8px"><div><label>Углеводов на 100 г</label><input class="c" type="text" inputmode="decimal" placeholder="0"></div>'+
+      '<div><label>Вес порции, г</label><input class="w" type="text" inputmode="decimal" placeholder="0"></div></div>'+
+      '<div class="line2"><div class="per" style="flex:1"></div><div class="xe">0 <small>ХЕ</small></div></div>';
+  }
+  var r = {el:el, custom:custom, item:null, xe:0, carbs:0,
+    num:$(".num",el), w:$(".w",el), xeEl:$(".xe",el), perEl:$(".per",el)};
+
+  $(".del",el).onclick = function(){removeRow(r)};
+
+  if(!custom){
+    var q = $(".q",el), res = $(".res",el), unit = $(".unit",el);
+    r.clear = function(){
+      r.item = null; q.value = ""; r.w.value = ""; r.w.disabled = true;
+      unit.textContent = "г"; r.perEl.textContent = ""; res.style.display = "none"; recalc();
+    };
+    function search(){
+      var s = norm(q.value.trim());
+      if(!s){res.style.display="none";return}
+      var words = s.split(/\s+/);
+      var found = [];
+      for(var i=0;i<D.length;i++){
+        var n = norm(D[i][1]+" "+D[i][0]), ok = true;
+        for(var j=0;j<words.length;j++) if(n.indexOf(words[j])<0){ok=false;break}
+        if(ok) found.push(i);
+      }
+      found.sort(function(a,b){
+        var A = norm(D[a][1]).indexOf(s)===0?0:1, B = norm(D[b][1]).indexOf(s)===0?0:1;
+        return A-B || a-b;
+      });
+      found = found.slice(0,30);
+      var h = "";
+      if(!found.length) h = '<div class="none">Ничего не найдено — добавьте «Свой продукт»</div>';
+      for(var k=0;k<found.length;k++){
+        var it = D[found[k]];
+        h += '<button type="button" data-i="'+found[k]+'">'+esc(it[1])+'<small>'+esc(it[0])+' · '+esc(perText(it))+'</small></button>';
+      }
+      res.innerHTML = h;
+      res.style.display = "block";
+    }
+    function choose(i){
+      var it = D[i];
+      r.item = it; q.value = it[1]; unit.textContent = it[3];
+      r.w.disabled = false; r.w.value = fmt(per(it),1);
+      res.style.display = "none";
+      try{q.blur()}catch(e){}
+      recalc();
+    }
+    q.oninput = function(){
+      if(r.item && q.value!==r.item[1]){
+        r.item = null; r.w.value = ""; r.w.disabled = true; r.perEl.textContent = ""; recalc();
+      }
+      search();
+    };
+    q.onfocus = function(){ if(q.value && !r.item) search(); };
+    res.onclick = function(e){
+      var t = e.target;
+      while(t && t!==res && !(t.getAttribute && t.getAttribute("data-i")!==null)) t = t.parentNode;
+      if(t && t!==res) choose(Number(t.getAttribute("data-i")));
+    };
+    r.w.oninput = recalc;
+    r.calc = function(){
+      if(!r.item) { r.perEl.textContent = ""; return 0; }
+      r.perEl.textContent = perText(r.item);
+      var w = num(r.w.value);
+      if(isNaN(w) || w<=0) return 0;
+      if(w>2000) r.perEl.textContent += " · проверьте вес";
+      return w/per(r.item);
+    };
+  } else {
+    var c = $(".c",el);
+    r.clear = function(){ c.value = ""; r.w.value = ""; $(".name",el).value = ""; recalc(); };
+    c.oninput = recalc; r.w.oninput = recalc;
+    r.calc = function(){
+      var cv = num(c.value), w = num(r.w.value);
+      if(!isNaN(cv) && cv>100){ r.perEl.textContent = "Углеводов на 100 г не больше 100"; return 0; }
+      if(!isNaN(cv) && !isNaN(w) && w>0){
+        var g = cv*w/100;
+        r.perEl.textContent = "углеводов в порции: "+fmt(g,1)+" г";
+        return g/gxe();
+      }
+      r.perEl.textContent = "";
+      return 0;
+    };
+  }
+  rowsEl.appendChild(el);
+  rows.push(r);
+  renumber();
+  return r;
+}
+
+/* ===== расчёт ===== */
+function recalc(){
+  var sum = 0;
+  for(var i=0;i<rows.length;i++){
+    var r = rows[i], x = r.calc();
+    r.xe = x; sum += x;
+    r.xeEl.innerHTML = fmt(x,1)+" <small>ХЕ</small>";
+  }
+  $("#totalVal").textContent = fmt(sum,1);
+  $("#totalCarbs").textContent = sum>0 ? "≈ "+fmt(sum*gxe(),0)+" г углеводов" : "";
+}
+
+gxeSel.onchange = function(){
+  store("xe_lite_gxe", gxeSel.value);
+  for(var i=0;i<rows.length;i++){
+    var r = rows[i];
+    if(r.item){ r.w.value = fmt(per(r.item),1); }
+  }
+  renderRef(); recalc();
+};
+
+$("#addRow").onclick = function(){
+  var r = makeRow(false);
+  try{ $(".q",r.el).focus() }catch(e){}
+};
+$("#addCustom").onclick = function(){
+  var r = makeRow(true);
+  try{ $(".name",r.el).focus() }catch(e){}
+};
+
+/* ===== справочник ===== */
+function renderRef(){
+  var open = {};
+  var ds = document.querySelectorAll("#ref details");
+  for(var i=0;i<ds.length;i++) open[ds[i].getAttribute("data-c")] = ds[i].open;
+  var cats = [], map = {};
+  for(var j=0;j<D.length;j++){
+    var it = D[j];
+    if(!map[it[0]]){map[it[0]]=[];cats.push(it[0])}
+    map[it[0]].push(it);
+  }
+  var h = "";
+  for(var c=0;c<cats.length;c++){
+    var name = cats[c];
+    h += '<details data-c="'+esc(name)+'"'+(open[name]?' open':'')+'><summary>'+esc(name)+' <span style="color:var(--muted);font-weight:400">'+map[name].length+'</span></summary><table>';
+    for(var k=0;k<map[name].length;k++){
+      var p = map[name][k];
+      h += '<tr><td>'+esc(p[1])+(p[4]&&gxe()===10?'<small>'+esc(p[4])+'</small>':'')+'</td><td><b>'+fmt(per(p),1)+'</b> '+p[3]+'</td></tr>';
+    }
+    h += '</table></details>';
+  }
+  $("#ref").innerHTML = h;
+}
+
+makeRow(false);
+renderRef();
+recalc();
+})();
+</script>
+</body>
+</html>
